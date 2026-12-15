@@ -1,0 +1,9 @@
+.cache/
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+site/dados/*
+!site/dados/resumo.json
+!site/dados/historico.json
+!site/dados/estados.json

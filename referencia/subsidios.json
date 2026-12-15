@@ -1,0 +1,26 @@
+{
+  "atualizado": "2026-12-15",
+  "nota": "Valores brutos mensais (subsídio) fixados em lei. Não incluem auxílios, verbas indenizatórias nem a cota parlamentar. O subsídio de ministro do STF é o teto do serviço público.",
+  "teto": 46366.19,
+  "cargos": [
+    {"poder": "Executivo", "cargo": "Presidente da República", "valor": 46366.19, "base": "Decreto Legislativo nº 173/2022", "qtd": 1},
+    {"poder": "Executivo", "cargo": "Vice-Presidente da República", "valor": 46366.19, "base": "Decreto Legislativo nº 173/2022", "qtd": 1},
+    {"poder": "Executivo", "cargo": "Ministro de Estado", "valor": 46366.19, "base": "Decreto Legislativo nº 173/2022", "qtd": 38},
+    {"poder": "Legislativo", "cargo": "Senador", "valor": 46366.19, "base": "Decreto Legislativo nº 172/2022", "qtd": 81},
+    {"poder": "Legislativo", "cargo": "Deputado federal", "valor": 46366.19, "base": "Decreto Legislativo nº 172/2022", "qtd": 513},
+    {"poder": "Legislativo", "cargo": "Ministro do TCU", "valor": 44047.88, "base": "Equiparado a ministro do STJ (CF, art. 73, §3º)", "qtd": 9},
+    {"poder": "Judiciário", "cargo": "Ministro do STF", "valor": 46366.19, "base": "Lei nº 14.520/2023", "qtd": 11},
+    {"poder": "Judiciário", "cargo": "Ministro do STJ, TST e STM", "valor": 44047.88, "base": "95% do subsídio do STF (CF, art. 93, V)", "qtd": 75},
+    {"poder": "Judiciário", "cargo": "Desembargador federal (TRF, TRT)", "valor": 41845.49, "base": "90,25% do subsídio do STF", "qtd": null},
+    {"poder": "Judiciário", "cargo": "Juiz federal", "valor": 39753.22, "base": "85,74% do subsídio do STF", "qtd": null},
+    {"poder": "Funções essenciais", "cargo": "Procurador-Geral da República", "valor": 46366.19, "base": "Lei nº 14.521/2023", "qtd": 1},
+    {"poder": "Estados", "cargo": "Deputado estadual / distrital (teto)", "valor": 34774.64, "base": "Até 75% do subsídio do deputado federal (CF, art. 27, §2º)", "qtd": 1059},
+    {"poder": "Estados", "cargo": "Governador", "valor": null, "base": "Lei de cada estado; ver a página do estado", "qtd": 27}
+  ],
+  "beneficiosParlamentares": [
+    {"item": "Cota parlamentar (CEAP) – deputado", "valor": "R$ 41 mil a R$ 57 mil por mês, conforme o estado", "fonte": "Ato da Mesa nº 43/2009"},
+    {"item": "Verba de gabinete – deputado", "valor": "até 25 secretários parlamentares", "fonte": "Câmara dos Deputados"},
+    {"item": "Auxílio-moradia – deputado", "valor": "R$ 4.253,00 por mês (quem não usa imóvel funcional)", "fonte": "Câmara dos Deputados"},
+    {"item": "CEAPS – senador", "valor": "R$ 21 mil a R$ 44 mil por mês, conforme o estado", "fonte": "Senado Federal"}
+  ]
+}

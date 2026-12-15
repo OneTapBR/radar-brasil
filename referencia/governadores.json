@@ -1,0 +1,10 @@
+{
+  "nota": "Subsídio bruto mensal do governador em 2026, fixado por lei estadual. Fonte: levantamento publicado pelo Correio (04/10/2026), com valores conferidos em parte pela Gazeta do Povo (16/09/2026). As duas fontes divergem em AC e RJ; confira no portal da transparência do estado.",
+  "fontes": ["https://www.correio24horas.com.br/eleicoes/quanto-ganha-o-governador-de-cada-estado-brasileiro-lider-do-ranking-recebe-valor-maximo-e-e-do-nordeste-1026",
+             "https://www.gazetadopovo.com.br/brasil/governadores-brasileiros-recebem-salarios-que-variam-mais-de-24-mil-reais-em-2026/"],
+  "valores": {"SE": 46366.19, "AC": 41845.49, "MG": 41845.49, "BA": 36894.89, "SP": 36301.53, "ES": 36165.63, "MS": 35462.27,
+              "RJ": 35462.22, "RS": 35462.22, "RO": 35462.22, "PA": 35363.55, "PB": 35032.58, "PI": 34774.64, "RR": 34299.00,
+              "AL": 34262.58, "MT": 34100.55, "AM": 34070.00, "PR": 33763.00, "GO": 33428.12, "MA": 33006.39, "AP": 33000.00,
+              "TO": 32518.44, "DF": 29311.94, "SC": 25322.25, "CE": 22878.41, "PE": 22000.00, "RN": 21914.76},
+  "divergencias": {"RJ": "A Gazeta do Povo informa R$ 21.868,14.", "AC": "A Gazeta do Povo informa cerca de R$ 42,6 mil."}
+}

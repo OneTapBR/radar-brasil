@@ -1,0 +1,30 @@
+{
+  "nota": "Composição do Supremo Tribunal Federal. O STF não oferece API aberta; esta lista é mantida à mão e deve ser conferida em portal.stf.jus.br quando houver posse ou aposentadoria.",
+  "atualizado": "2026-12-15",
+  "presidente": "Edson Fachin",
+  "vicePresidente": "Alexandre de Moraes",
+  "subsidio": 46366.19,
+  "ministros": [
+    {"nome": "Gilmar Mendes", "posse": "2002-06-20", "indicadoPor": "Fernando Henrique Cardoso", "aposentadoria": "2030-12-30"},
+    {"nome": "Cármen Lúcia", "posse": "2006-06-21", "indicadoPor": "Luiz Inácio Lula da Silva", "aposentadoria": "2029-04-19"},
+    {"nome": "Dias Toffoli", "posse": "2009-10-23", "indicadoPor": "Luiz Inácio Lula da Silva", "aposentadoria": "2042-11-15"},
+    {"nome": "Luiz Fux", "posse": "2011-03-03", "indicadoPor": "Dilma Rousseff", "aposentadoria": "2028-04-26"},
+    {"nome": "Edson Fachin", "posse": "2015-06-16", "indicadoPor": "Dilma Rousseff", "aposentadoria": "2033-02-08", "cargo": "Presidente"},
+    {"nome": "Alexandre de Moraes", "posse": "2017-03-22", "indicadoPor": "Michel Temer", "aposentadoria": "2043-12-13", "cargo": "Vice-presidente"},
+    {"nome": "Kassio Nunes Marques", "posse": "2020-11-05", "indicadoPor": "Jair Bolsonaro", "aposentadoria": "2047-05-16"},
+    {"nome": "André Mendonça", "posse": "2021-12-16", "indicadoPor": "Jair Bolsonaro", "aposentadoria": "2047-12-27"},
+    {"nome": "Cristiano Zanin", "posse": "2023-08-03", "indicadoPor": "Luiz Inácio Lula da Silva", "aposentadoria": "2050-11-15"},
+    {"nome": "Flávio Dino", "posse": "2024-02-22", "indicadoPor": "Luiz Inácio Lula da Silva", "aposentadoria": "2043-04-30"}
+  ],
+  "vagas": [{"desde": "2025-10-18", "motivo": "Aposentadoria de Luís Roberto Barroso", "situacao": "Cadeira vaga. A indicação de Jorge Messias não resultou em posse até a última conferência desta lista."}],
+  "tribunaisSuperiores": [
+    {"sigla": "STJ", "nome": "Superior Tribunal de Justiça", "ministros": 33, "subsidio": 44047.88, "transparencia": "https://www.stj.jus.br/sites/portalp/Leis-e-normas/Transparencia"},
+    {"sigla": "TST", "nome": "Tribunal Superior do Trabalho", "ministros": 27, "subsidio": 44047.88, "transparencia": "https://www.tst.jus.br/transparencia"},
+    {"sigla": "TSE", "nome": "Tribunal Superior Eleitoral", "ministros": 7, "subsidio": null, "nota": "Composto por ministros do STF e STJ e juristas; recebem gratificação por sessão.", "transparencia": "https://www.tse.jus.br/transparencia-e-prestacao-de-contas"},
+    {"sigla": "STM", "nome": "Superior Tribunal Militar", "ministros": 15, "subsidio": 44047.88, "transparencia": "https://www.stm.jus.br/transparencia"}
+  ],
+  "paineis": [
+    {"nome": "Remuneração dos magistrados (CNJ)", "url": "https://paineis.cnj.jus.br/QvAJAXZfc/opendoc.htm?document=qvw_l%2FPainelCNJ.qvw&host=QVS%40neodimio03&anonymous=true&sheet=shRemuneracaoMagistrados"},
+    {"nome": "Transparência do STF", "url": "https://transparencia.stf.jus.br/"}
+  ]
+}
