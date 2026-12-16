@@ -1,4 +1,5 @@
 """Cruza as fontes e monta os arquivos que o site lê primeiro: resumo geral, estados e índice de busca."""
+import hashlib
 import collections
 import json
 import os
@@ -142,6 +143,10 @@ def gerar():
     if idx.exists():
         html = idx.read_text(encoding="utf-8")
         html = re.sub(r'(<meta name="atualizado" content=")[^"]*(")', rf"\g<1>{agora}\g<2>", html)
+        # Versão nos links do CSS e do JS: muda quando o código muda e obriga o celular a baixar de novo.
+        for arq in ("styles.css", "app.js"):
+            v = hashlib.md5((RAIZ / "site" / arq).read_bytes()).hexdigest()[:8]
+            html = re.sub(rf'{re.escape(arq)}(\?v=\w+)?"', f'{arq}?v={v}"', html)
         idx.write_text(html, encoding="utf-8")
     tam = sum(p.stat().st_size for p in DADOS.rglob("*.json"))
     log(f"Gerado: {len(deps)} deputados, {len(sens)} senadores, {len(estados)} estados; dados ocupam {tam / 1e6:.1f} MB")
