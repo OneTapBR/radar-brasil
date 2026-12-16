@@ -647,3 +647,75 @@ bres.addEventListener("click", (e) => { if (e.target.closest("a")) dlg.close(); 
 
 j("resumo.json").then((r) => { if (r) $("#rodape-data").textContent = `Dados atualizados em ${data(r.atualizado)} às ${(r.atualizado || "").slice(11, 16)}.`; });
 navegar();
+
+/* ---------- glossário: um "?" ao lado dos termos difíceis ---------- */
+const GLOSSARIO = [
+  [/cota|CEAPS?\b|reembols/i, "Cota parlamentar", "Verba mensal que cada deputado e senador pode gastar com despesas do mandato: passagens, aluguel e manutenção de escritório no estado, combustível, aluguel de carro, divulgação do mandato, telefone. Não é salário: o parlamentar paga e depois pede o reembolso, apresentando a nota fiscal. O valor muda conforme o estado (quem é de longe de Brasília recebe mais, por causa das passagens)."],
+  [/secret[aá]rios? (parlamentar|de gabinete)|gabinete/i, "Secretário parlamentar", "Funcionário de confiança do gabinete, escolhido pelo próprio deputado sem concurso. Cada deputado pode ter até 25 e tem uma verba fixa por mês para pagar todos eles. Inclui assessores, motoristas, recepcionistas e pessoal do escritório no estado."],
+  [/proposi[cç]/i, "Proposição", "Qualquer texto apresentado para o Congresso analisar: projeto de lei (PL), proposta de emenda à Constituição (PEC), medida provisória (MP), requerimento, emenda a outro projeto etc. Apresentar não significa aprovar: a maioria nunca chega a ser votada."],
+  [/medidas? provis[oó]ria|\bMPV?\b/i, "Medida provisória (MP)", "Norma que o presidente edita e que já vale como lei no dia seguinte. O Congresso tem até 120 dias para aprovar; se não votar a tempo, ela perde a validade ('caduca')."],
+  [/\bPEC\b|emenda à constitui/i, "PEC", "Proposta de Emenda à Constituição. Muda a Constituição e precisa de 3/5 dos votos (308 deputados e 49 senadores), em dois turnos em cada Casa."],
+  [/\bPLP\b|lei complementar/i, "Projeto de lei complementar (PLP)", "Regulamenta pontos que a Constituição manda tratar por lei complementar. Precisa de maioria absoluta: 257 deputados e 41 senadores."],
+  [/\bPLN\b/i, "PLN", "Projeto de lei do Congresso Nacional, votado em sessão conjunta de deputados e senadores. Quase sempre trata do orçamento: abrir crédito, mudar a meta fiscal etc."],
+  [/\bPDL\b/i, "PDL", "Projeto de decreto legislativo. Serve para o Congresso aprovar tratados, sustar atos do presidente e outras decisões que não dependem de sanção."],
+  [/\bmensage(m|ns)\b|\bMSC\b/i, "Mensagem", "Comunicação oficial do presidente ao Congresso: envio de projetos, vetos, indicações de autoridades (embaixadores, ministros de tribunais), acordos internacionais."],
+  [/empenhad|empenho/i, "Empenhado", "Primeira etapa do gasto público: o governo reserva o dinheiro e se compromete a pagar. Depois vem a liquidação (confirmar que a obra ou o serviço foi entregue) e, por fim, o pagamento. Empenhado não quer dizer que o dinheiro chegou."],
+  [/\bliquidad/i, "Liquidado", "Segunda etapa do gasto: o governo confere que o serviço foi feito ou o bem foi entregue. Só depois disso pode pagar."],
+  [/emendas?/i, "Emenda parlamentar", "Parte do orçamento federal que deputados e senadores escolhem para onde vai: uma prefeitura, um hospital, uma obra, uma ONG. Há emendas individuais (de cada parlamentar), de bancada (dos parlamentares de um estado) e de comissão. As 'emendas Pix' (transferências especiais) caem direto no caixa da prefeitura ou do estado, sem projeto definido."],
+  [/vence|prazo|restos a pagar|saldo/i, "Quando a emenda vence", "Se o dinheiro foi empenhado mas não pago no ano, ele vira 'restos a pagar' e passa para o ano seguinte. A parte que não foi liquidada é bloqueada em 30 de junho do segundo ano depois do empenho (Decreto 93.872/1986) e pode ser cancelada."],
+  [/acima do teto|\bteto\b/i, "Teto constitucional", "Nenhum servidor público pode ganhar mais que um ministro do STF (R$ 46.366,19 por mês). O que passa disso é cortado (o 'abate-teto'). Mas indenizações, auxílios, férias e atrasados ficam fora do teto, e é por isso que muita gente recebe mais."],
+  [/abate-teto/i, "Abate-teto", "Desconto que corta a parte do salário que passa do teto constitucional."],
+  [/subs[ií]dio/i, "Subsídio", "Nome do salário de quem tem cargo eletivo (presidente, parlamentares), ministros, juízes e promotores. É uma parcela única, sem gratificações somadas a ela (as indenizações vêm por fora)."],
+  [/indeniza|penduricalh|extras|benef[ií]cios|aux[ií]lio|rubrica/i, "Indenizações e extras", "Pagamentos além do salário: auxílio-saúde, auxílio-alimentação, férias vendidas, licença-prêmio convertida em dinheiro, gratificação por acumular funções, atrasados de anos anteriores. Por serem 'indenizações', não entram no teto nem pagam imposto de renda. São os chamados 'penduricalhos'."],
+  [/\bbruto\b/i, "Bruto", "Tudo o que a pessoa recebeu no mês antes dos descontos (imposto de renda, previdência, abate-teto)."],
+  [/l[ií]quido/i, "Líquido", "O que caiu na conta depois dos descontos."],
+  [/terceirizad/i, "Terceirizados", "Trabalhadores contratados por uma empresa que presta serviço ao órgão (limpeza, segurança, copa, manutenção). Não são servidores: o órgão paga a empresa, que paga o salário."],
+  [/natureza especial/i, "Cargo de natureza especial", "Os cargos mais altos do Executivo, de livre nomeação: ministros de Estado, secretários-executivos e alguns assessores especiais do presidente."],
+  [/cart[aã]o corporativo|CPGF/i, "Cartão corporativo", "Cartão de pagamento do governo federal, usado por servidores autorizados para despesas pequenas e urgentes e para viagens. Os gastos ligados à segurança do presidente são classificados como sigilosos."],
+  [/sigilos/i, "Sigiloso", "Gasto cujos detalhes (quem recebeu, o quê) são escondidos por motivo de segurança do presidente e do vice, por decisão do Gabinete de Segurança Institucional. Só o valor total é público."],
+  [/di[aá]rias?/i, "Diárias", "Valor pago ao servidor por dia de viagem a serviço, para cobrir hospedagem, alimentação e transporte local."],
+  [/vota[cç][oõ]es|votos?\b|presen[cç]a/i, "Votações nominais", "Votações em que fica registrado como cada parlamentar votou (Sim, Não, Abstenção, Obstrução). A presença conta em quantas dessas votações o parlamentar registrou voto, descontando licenças e missões oficiais. Obstrução é quando o partido orienta não votar para tentar derrubar o quórum."],
+  [/legislatura/i, "Legislatura", "Período de 4 anos de um mandato de deputado federal. A 57ª legislatura começou em 1º de fevereiro de 2023 e vai até 31 de janeiro de 2027."],
+  [/SIAPE/i, "SIAPE", "Sistema que paga os servidores civis do Executivo federal: ministérios, universidades, institutos federais, agências, autarquias."],
+  [/minist[eé]rio p[uú]blico|\bMPs?\b/i, "Ministério Público", "Órgão independente que acusa crimes e defende a lei e os interesses da sociedade. Promotores e procuradores têm o mesmo teto e as mesmas regras de salário dos juízes."],
+  [/ramo/i, "Ramos da Justiça", "Justiça Federal (causas da União), do Trabalho, Eleitoral, Militar e Estadual (a maioria dos processos comuns). Acima deles estão os tribunais superiores (STJ, TST, TSE, STM) e o STF."],
+  [/membros?\b/i, "Membros", "Juízes, desembargadores e ministros (nos tribunais) e promotores e procuradores (nos Ministérios Públicos). Não inclui os servidores de carreira."],
+  [/fun[cç][aã]o comissionad|cargo comissionad|CCE|FCE/i, "Cargo e função comissionada", "Postos de chefia e assessoramento. O cargo comissionado pode ser ocupado por alguém de fora do serviço público; a função comissionada é só para servidores concursados, que recebem um adicional."],
+];
+const dica = document.createElement("div");
+dica.id = "dica"; dica.setAttribute("role", "dialog"); dica.hidden = true;
+document.body.appendChild(dica);
+const ALVOS = "h1, h2, h3, th, .kpi span, .cartao .t, .legenda span";
+function marcarTermos(raiz) {
+  for (const el of raiz.querySelectorAll(ALVOS)) {
+    if (el.querySelector(".ajuda") || el.closest("#dica")) continue;
+    const txt = el.textContent;
+    const i = GLOSSARIO.findIndex(([re]) => re.test(txt));
+    if (i < 0) continue;
+    el.insertAdjacentHTML("beforeend", ` <button type="button" class="ajuda" data-g="${i}" aria-label="O que é ${esc(GLOSSARIO[i][1])}?">?</button>`);
+  }
+}
+let marcando = false;
+new MutationObserver(() => {
+  if (marcando) return;
+  marcando = true;
+  requestAnimationFrame(() => { marcarTermos(main); marcando = false; });
+}).observe(main, { childList: true, subtree: true });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest(".ajuda");
+  if (!b) { if (!e.target.closest("#dica")) dica.hidden = true; return; }
+  e.preventDefault(); e.stopPropagation();
+  const [, titulo, texto] = GLOSSARIO[+b.dataset.g];
+  dica.innerHTML = `<button type="button" class="fechar" aria-label="Fechar">×</button><b>${esc(titulo)}</b><p>${esc(texto)}</p>`;
+  dica.hidden = false;
+  const r = b.getBoundingClientRect(), w = Math.min(340, innerWidth - 24);
+  dica.style.width = w + "px";
+  dica.style.left = Math.max(12, Math.min(r.left + r.width / 2 - w / 2, innerWidth - w - 12)) + "px";
+  const h = dica.offsetHeight;
+  dica.style.top = (r.bottom + 8 + h < innerHeight ? r.bottom + 8 : Math.max(12, r.top - h - 8)) + "px";
+  dica.dataset.y = scrollY;
+  $(".fechar", dica).focus({ preventScroll: true });
+}, true);
+dica.addEventListener("click", (e) => { if (e.target.closest(".fechar")) dica.hidden = true; });
+addEventListener("keydown", (e) => { if (e.key === "Escape") dica.hidden = true; });
+addEventListener("scroll", () => { if (!dica.hidden && Math.abs(scrollY - +dica.dataset.y) > 60) dica.hidden = true; }, { passive: true });

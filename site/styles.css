@@ -99,7 +99,6 @@ main:focus { outline: none; }
 .varredura { transform-origin: 0 0; animation: gira 6s linear infinite; }
 .varredura .linha { stroke: var(--ambar); stroke-width: 1.2; }
 @keyframes gira { to { transform: rotate(360deg); } }
-@media (prefers-reduced-motion: reduce) { .varredura { animation: none; } }
 .blip { fill: var(--ambar); }
 .blip-rot { fill: #fff; font: 700 7px var(--f-display); }
 @media (max-width: 820px) { .hero { grid-template-columns: 1fr; } .radar { width: min(100%, 340px); } }
@@ -185,12 +184,13 @@ td a:hover { text-decoration: underline; }
 
 /* barras */
 .barras { display: grid; gap: .55rem; }
-.barra-l { display: grid; grid-template-columns: minmax(120px, 34%) 1fr auto; gap: .75rem; align-items: center; font-size: .9rem; }
-.barra-l .nome { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barra-l { display: grid; grid-template-columns: minmax(140px, 40%) 1fr auto; gap: .35rem .75rem; align-items: center; font-size: .9rem; }
+.barra-l .nome { overflow-wrap: anywhere; line-height: 1.25; }
+@media (max-width: 640px) { .barra-l { grid-template-columns: 1fr auto; } .barra-l .nome { grid-column: 1 / -1; } .barras { gap: .8rem; } }
 .barra-l .trilho { height: 12px; border-radius: 6px; background: var(--superficie-2); position: relative; overflow: hidden; border: 1px solid var(--linha); }
 .barra-l .ench { position: absolute; inset: 0 auto 0 0; background: var(--azul); border-radius: 6px; }
 .barra-l .ench.b { background: var(--verde); }
-.barra-l .v { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta-2); }
+.barra-l .v { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tinta-2); min-width: 6.2rem; text-align: right; }
 .colunas { display: flex; align-items: flex-end; gap: 6px; height: 200px; padding-top: 1rem; }
 .colunas .col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 100%; min-width: 0; }
 .colunas .pilha { width: 100%; max-width: 46px; display: flex; flex-direction: column-reverse; border-radius: 6px 6px 2px 2px; overflow: hidden; }
@@ -226,3 +226,22 @@ dialog.busca::backdrop { background: rgba(10,17,36,.55); }
 .ruim-t { color: var(--vermelho); }
 .alerta-t { color: var(--laranja); }
 .acima { color: var(--vermelho); }
+
+/* radar sempre animado, também com "reduzir movimento" ligado no sistema */
+.blip { animation: pisca 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+.blip:nth-of-type(2n) { animation-delay: .8s; } .blip:nth-of-type(3n) { animation-delay: 1.6s; }
+@keyframes pisca { 50% { opacity: .35; transform: scale(.7); } }
+.marca .b { animation: orbita 6s linear infinite; transform-origin: 16px 16px; }
+@keyframes orbita { to { transform: rotate(360deg); } }
+
+/* glossário */
+.ajuda { display: inline-grid; place-items: center; width: 1.15rem; height: 1.15rem; margin-left: .2rem; padding: 0; vertical-align: .12em;
+  border-radius: 50%; border: 1.5px solid currentColor; background: transparent; color: var(--azul); font: 800 .7rem/1 var(--f-display);
+  cursor: help; text-transform: none; letter-spacing: 0; opacity: .85; }
+.ajuda:hover, .ajuda:focus-visible { opacity: 1; background: var(--azul); color: #fff; border-color: var(--azul); }
+h1 .ajuda { width: 1.4rem; height: 1.4rem; font-size: .85rem; vertical-align: .3em; }
+#dica { position: fixed; z-index: 60; background: var(--superficie); color: var(--tinta); border: 1px solid var(--linha); border-radius: 14px;
+  padding: .9rem 2.2rem .9rem 1rem; box-shadow: 0 12px 40px rgba(0,0,0,.35); font-size: .92rem; line-height: 1.45; }
+#dica b { font-family: var(--f-display); display: block; margin-bottom: .3rem; }
+#dica p { margin: 0; color: var(--tinta-2); }
+#dica .fechar { position: absolute; top: .35rem; right: .45rem; border: 0; background: none; color: var(--tinta-2); font-size: 1.3rem; cursor: pointer; line-height: 1; padding: .2rem .4rem; }
