@@ -13,12 +13,15 @@ import camara
 import emendas
 import executivo
 import gerar
+import judiciario
+import presidencia
 import senado
 import tse
 from base import log
 
 FONTES = {"camara": camara.coletar, "senado": senado.coletar, "emendas": emendas.coletar,
-          "executivo": executivo.coletar, "tse": tse.coletar}
+          "executivo": executivo.coletar, "tse": tse.coletar,
+          "judiciario": judiciario.coletar, "presidencia": presidencia.coletar}
 DIARIO = ["camara", "senado", "emendas"]
 
 

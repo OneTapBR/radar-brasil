@@ -69,6 +69,8 @@ def gerar():
     senado_info = ler("senado/info.json", {}) or {}
     exe = ler("executivo/resumo.json", {}) or {}
     em = ler("emendas/resumo.json", {}) or {}
+    jorg = ler("judiciario/orgaos.json", []) or []
+    jres = ler("judiciario/resumo.json", {}) or {}
 
     # Estados: tudo o que é federal, recortado por UF, mais governador e assembleia (TSE).
     em_uf = em.get("porUF", {})
@@ -84,6 +86,7 @@ def gerar():
                "governador2022": e22.get("governador", []), "governador2026": e26.get("governador", []),
                "senadores2026": e26.get("senadores", []), "depEstaduais": e22.get("depEstadual"),
                "emendasRecebidas": emendas_uf,
+               "judiciario": [{k: o.get(k) for k in ("id", "nome", "ramo", "n", "mes", "media12", "acimaTeto", "bruto")} for o in jorg if o.get("uf") == uf],
                "cotaDeputados": r2(sum(d.get("cotaAno", 0) for d in d_uf)),
                "cotaSenadores": r2(sum(s.get("cotaAno", 0) for s in s_uf))}
         estados.append(reg)
@@ -109,7 +112,8 @@ def gerar():
                    "cotaAno": r2(sum(s.get("cotaAno", 0) for s in sens)), "votacoes": senado_info.get("votacoes")},
         "executivo": {k: exe.get(k) for k in ("meses", "pessoas", "folha", "acimaTeto", "porOrgaoSuperior", "faixas")},
         "judiciario": {"stf": jud["ministros"], "presidente": jud["presidente"], "vagas": jud["vagas"],
-                       "superiores": jud["tribunaisSuperiores"], "paineis": jud["paineis"], "subsidio": jud["subsidio"], "nota": jud["nota"]},
+                       "superiores": jud["tribunaisSuperiores"], "paineis": jud["paineis"], "subsidio": jud["subsidio"], "nota": jud["nota"],
+                       **{k: jres.get(k) for k in ("membros", "bruto", "acimaTeto", "beneficios", "custo12", "orgaos", "comDados")}},
         "emendas": {k: em.get(k) for k in ("porAno", "porTipo", "situacoes", "saldoTotal", "porFuncao", "total", "anoLista")},
         "presidente2022": el22.get("presidente", [])[:6], "presidente2026": el26.get("presidente", [])[:6],
         "governadores": gov,
@@ -121,6 +125,8 @@ def gerar():
     busca = [["d", d["id"], d["nome"], d["partido"], d["uf"], d.get("ex", 0)] for d in deps]
     busca += [["s", s["id"], s["nome"], s["partido"], s["uf"], 1] for s in sens]
     busca += [["e", a["slug"], a["autor"].title(), "", "", 0] for a in autores[:3000] if a["emp"] > 0]
+    busca += [["t", o["id"], o["nome"], o["ramo"], o.get("uf") or "", 1] for o in jorg]
+    busca.append(["p", "", "Presidência da República", "Lula", "", 1])
     gravar("busca.json", busca)
 
     # Histórico diário de alguns totais (cresce devagar; é o que dá para ver mudando no tempo).

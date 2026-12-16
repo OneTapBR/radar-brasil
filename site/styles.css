@@ -225,3 +225,4 @@ dialog.busca::backdrop { background: rgba(10,17,36,.55); }
 .ok-t { color: var(--verde); }
 .ruim-t { color: var(--vermelho); }
 .alerta-t { color: var(--laranja); }
+.acima { color: var(--vermelho); }

@@ -148,13 +148,14 @@ rota(/^\/?$/, async () => {
   <a class="contador" href="#/salarios">
     <span class="rot">Salários pagos neste mês pela Câmara, pelo Senado e pelo Executivo federal, até agora</span>
     <span class="n" id="cont-n">R$ 0</span>
-    <span class="det">Estimativa proporcional ao dia, a partir das últimas folhas publicadas: Câmara ${brlc(r.camara.folhaMes)} (${esc(r.camara.mesFolha || "")}), Senado ${brlc(r.senado.folhaMes)} (${esc(r.senado.mesFolha || "")}), Executivo civil e militar ${brlc(r.executivo.folha)}. Não inclui Judiciário, estatais nem benefícios previdenciários do INSS.</span>
+    <span class="det">Estimativa proporcional ao dia, a partir das últimas folhas publicadas: Câmara ${brlc(r.camara.folhaMes)} (${esc(r.camara.mesFolha || "")}), Senado ${brlc(r.senado.folhaMes)} (${esc(r.senado.mesFolha || "")}), Executivo civil e militar ${brlc(r.executivo.folha)}. Não inclui Judiciário (cada tribunal publica num mês diferente; veja a página do Judiciário), estatais nem benefícios do INSS.</span>
   </a>
   <div class="grade">
     <a class="cartao" href="#/camara"><span class="t">Câmara dos Deputados</span><span class="k">${int(r.camara.deputados)} deputados</span><span class="r">${int(r.camara.secretarios)} secretários de gabinete · cota de ${brlc(r.camara.cotaAno)} em ${ano}</span></a>
     <a class="cartao" href="#/senado"><span class="t">Senado Federal</span><span class="k">${int(r.senado.senadores)} senadores</span><span class="r">${int(r.senado.pessoas)} pessoas na folha nominal · ${int(r.senado.terceirizados)} terceirizados</span></a>
     <a class="cartao" href="#/executivo"><span class="t">Executivo federal</span><span class="k">${int(r.executivo.pessoas)} pessoas</span><span class="r">folha bruta de ${brlc(r.executivo.folha)} por mês · ${int(r.executivo.acimaTeto)} acima do teto</span></a>
-    <a class="cartao" href="#/judiciario"><span class="t">Judiciário</span><span class="k">${r.judiciario.stf.length} de 11 no STF</span><span class="r">Subsídio de ${brl(r.judiciario.subsidio)}, o teto de todo o serviço público</span></a>
+    <a class="cartao" href="#/presidencia"><span class="t">Presidência</span><span class="k">${brl0(46366.19)} por mês</span><span class="r">Cartão corporativo, viagens, ministros, medidas provisórias</span></a>
+    <a class="cartao" href="#/judiciario"><span class="t">Judiciário e MP</span><span class="k">${r.judiciario.membros ? int(r.judiciario.membros) + " contracheques" : r.judiciario.stf.length + " de 11 no STF"}</span><span class="r">${r.judiciario.membros ? `${int(r.judiciario.acimaTeto)} acima do teto de ${brl0(r.judiciario.subsidio)}` : `Subsídio de ${brl(r.judiciario.subsidio)}, o teto`}</span></a>
     <a class="cartao" href="#/emendas"><span class="t">Emendas parlamentares</span><span class="k">${brlc(em.saldoTotal)}</span><span class="r">empenhados e ainda não pagos, em ${int(em.total)} emendas desde 2014</span></a>
     <a class="cartao" href="#/estados"><span class="t">Por estado</span><span class="k">27 unidades</span><span class="r">governador, senadores, bancada federal, assembleia e emendas recebidas</span></a>
   </div>
@@ -379,17 +380,114 @@ rota(/^\/orgao\/([\w-]+)$/, async (cod) => {
     kpis([[int(o.pessoas.length), "pessoas", 1], [brlc(tot), "salários do mês"], [brl0(o.pessoas.length ? tot / o.pessoas.length : 0), "média"]]) + `<section class="bloco"><div id="t"></div></section>`;
 });
 
+const RAMO_ORDEM = ["Tribunais superiores", "Justiça Federal", "Justiça do Trabalho", "Justiça Eleitoral", "Justiça Militar", "Justiça Estadual", "Ministério Público", "Conselhos"];
+const mesBR = (m) => (m ? `${m.slice(5)}/${m.slice(0, 4)}` : "—");
 rota(/^\/judiciario$/, async () => {
-  const r = await j("resumo.json");
-  const jd = r.judiciario;
-  return cab("Judiciário", "O subsídio dos ministros do STF é o teto de todo o serviço público. Os demais magistrados federais recebem percentuais escalonados dele.") +
-    kpis([[brl(jd.subsidio), "subsídio de ministro do STF", 1], [`${jd.stf.length} de 11`, "cadeiras ocupadas"], [esc(jd.presidente), "presidente do STF"]]) +
-    bloco("Ministros do Supremo Tribunal Federal", esc(jd.nota), `<div class="rolagem"><table><thead><tr><th>Ministro(a)</th><th>Posse</th><th>Indicado por</th><th>Aposentadoria compulsória (75 anos)</th><th class="n">Subsídio</th></tr></thead><tbody>
+  const [res, jr, orgs] = await Promise.all([j("resumo.json"), j("judiciario/resumo.json"), j("judiciario/orgaos.json")]);
+  const jd = res.judiciario;
+  const stf = `<div class="rolagem"><table><thead><tr><th>Ministro(a)</th><th>Posse</th><th>Indicado por</th><th>Aposentadoria compulsória (75 anos)</th><th class="n">Subsídio</th></tr></thead><tbody>
       ${jd.stf.map((m) => `<tr><td><b>${esc(m.nome)}</b>${m.cargo ? ` <span class="etq ok">${esc(m.cargo)}</span>` : ""}</td><td>${data(m.posse)}</td><td>${esc(m.indicadoPor)}</td><td>${data(m.aposentadoria)}</td><td class="n">${brl(jd.subsidio)}</td></tr>`).join("")}
-      ${jd.vagas.map((v) => `<tr><td colspan="5"><span class="etq alerta">Vaga</span> ${esc(v.motivo)} (desde ${data(v.desde)}). ${esc(v.situacao)}</td></tr>`).join("")}</tbody></table></div>`) +
-    bloco("Tribunais superiores", "Ministros do STJ, TST e STM recebem 95% do subsídio do STF.", `<div class="rolagem"><table><thead><tr><th>Tribunal</th><th class="n">Ministros</th><th class="n">Subsídio</th><th>Transparência</th></tr></thead><tbody>
-      ${jd.superiores.map((t) => `<tr><td><b>${esc(t.sigla)}</b> ${esc(t.nome)}${t.nota ? `<br><small>${esc(t.nota)}</small>` : ""}</td><td class="n">${int(t.ministros)}</td><td class="n">${t.subsidio ? brl(t.subsidio) : "—"}</td><td>${fonte(t.transparencia, "Portal")}</td></tr>`).join("")}</tbody></table></div>`) +
-    `<p class="aviso"><strong>Por que não há a folha nominal do Judiciário aqui?</strong> Os tribunais publicam a remuneração de magistrados e servidores em painéis próprios, sem arquivo aberto padronizado para baixar. Consulte: ${jd.paineis.map((p) => fonte(p.url, p.nome)).join(" · ")}.</p>`;
+      ${jd.vagas.map((v) => `<tr><td colspan="5"><span class="etq alerta">Vaga</span> ${esc(v.motivo)} (desde ${data(v.desde)}). ${esc(v.situacao)}</td></tr>`).join("")}</tbody></table></div>`;
+  const cabeca = cab("Judiciário e Ministério Público", "Contracheque de cada juiz, desembargador, ministro, promotor e procurador, de 124 tribunais, Ministérios Públicos e conselhos. O teto constitucional é o subsídio de ministro do STF.");
+  if (!jr) return cabeca + bloco("Ministros do Supremo Tribunal Federal", esc(jd.nota), stf);
+  const ramos = RAMO_ORDEM.filter((k) => jr.porRamo[k]).map((k) => [k, jr.porRamo[k]]);
+  setTimeout(() => {
+    abas($("#jud-abas"), [
+      { t: "Tribunais e MPs", c: int(orgs.length), r: (el) => tabela(el, { linhas: orgs, busca: (o) => `${o.nome} ${o.id} ${o.uf}`, porPagina: 40, ordem: { i: 3, d: "desc" },
+        filtros: [{ t: "Ramo", opcoes: RAMO_ORDEM, v: (o) => o.ramo }, { t: "UF", opcoes: [...new Set(orgs.map((o) => o.uf).filter(Boolean))].sort(), v: (o) => o.uf }],
+        colunas: [{ t: "Órgão", k: (o) => o.nome, f: (o) => `<a href="#/tribunal/${o.id}">${esc(o.nome)}</a><br><small>${esc(o.ramo)}${o.uf ? " · " + esc(o.uf) : ""}</small>` },
+          { t: "Membros", n: 1, k: (o) => o.n, f: (o) => (o.n ? int(o.n) : `<small>sem dados</small>`) },
+          { t: "Mês", k: (o) => o.mes || "", f: (o) => `<small>${mesBR(o.mes)}</small>` },
+          { t: "Média mensal por membro (12 meses)", n: 1, k: (o) => o.media12, f: (o) => brl0(o.media12) },
+          { t: "Maior bruto no mês", n: 1, k: (o) => o.max, f: (o) => brl0(o.max) },
+          { t: "Acima do teto", n: 1, k: (o) => (o.n ? o.acimaTeto / o.n : -1), f: (o) => (o.n ? `${int(o.acimaTeto)} <small>(${pct((100 * o.acimaTeto) / o.n)})</small>` : "—") }] }) },
+      { t: "1.000 maiores contracheques", r: (el) => tabela(el, { linhas: jr.maiores, busca: (x) => `${x[0]} ${x[1]} ${x[2]}`, porPagina: 50, ordem: { i: 5, d: "desc" },
+        colunas: [{ t: "Nome", k: (x) => x[0] }, { t: "Cargo", k: (x) => x[1], f: (x) => `<small>${esc(x[1])}</small>` },
+          { t: "Órgão", k: (x) => x[2], f: (x) => `<a href="#/tribunal/${x[3]}"><small>${esc(x[2])}</small></a><br><small>${mesBR(x[8])}</small>` },
+          { t: "Salário", n: 1, k: (x) => x[4], f: (x) => brl(x[4]) }, { t: "Indenizações e extras", n: 1, k: (x) => x[5], f: (x) => brl(x[5]) },
+          { t: "Bruto", n: 1, k: (x) => x[6], f: (x) => `<b>${brl(x[6])}</b>` }, { t: "Líquido", n: 1, k: (x) => x[7], f: (x) => brl(x[7]) }] }) },
+      { t: "Ministros do STF", r: (el) => { el.innerHTML = `<p class="nota">${esc(jd.nota)}</p>${stf}`; } },
+    ]);
+  });
+  return cabeca +
+    kpis([[int(jr.membros), "contracheques no último mês publicado de cada órgão", 1], [brlc(jr.bruto), "pagos brutos nesses meses"], [brlc(jr.beneficios), "só em indenizações, auxílios e extras"],
+      [`${int(jr.acimaTeto)} <small>(${pct((100 * jr.acimaTeto) / jr.membros)})</small>`, `receberam mais que o teto de ${brl(jr.teto)}`], [brlc(jr.custo12), "custo anual estimado com membros"]]) +
+    `<p class="aviso"><strong>Por que tanta gente acima do teto?</strong> O teto vale para o subsídio. Indenizações (auxílios, férias vendidas, licenças convertidas em dinheiro, atrasados, gratificação por acúmulo de função) ficam fora dele. Esses pagamentos são conhecidos como "penduricalhos".</p>` +
+    `<div class="grade-2">${bloco("Por ramo da Justiça", "Bruto pago no último mês publicado de cada órgão.", barras(ramos.map(([k, v]) => [`${k} (${int(v.membros)})`, v.bruto])))}
+     ${bloco("Onde vai o dinheiro extra", "Maiores rubricas de indenizações e extras, somando todos os órgãos.", barras(jr.rubricas.slice(0, 12).map((x) => [x[0], x[1]])))}</div>` +
+    bloco("Média mensal por membro", "Mediana dos últimos 12 meses publicados (subsídio + extras, por membro). Tira a distorção do 13º e de atrasados de um mês só; meses com erro evidente na fonte ficam de fora.",
+      barras(orgs.filter((o) => o.media12).slice(0, 20).map((o) => [o.nome, o.media12, null, `#/tribunal/${o.id}`]))) +
+    `<section class="bloco" id="jud-abas"></section>` +
+    `<p class="nota">Fonte: ${fonte(jr.fonte, "DadosJusBr")}: coleta e padroniza os contracheques que cada órgão publica por exigência do CNJ (Resolução 215/2015). Estatísticas processuais: ${fonte("https://justica-em-numeros.cnj.jus.br/painel-estatisticas/", "CNJ – Estatísticas do Poder Judiciário")}. Meses diferentes entre órgãos refletem atraso na publicação de cada um.</p>`;
+});
+rota(/^\/tribunal\/([\w-]+)$/, async (id) => {
+  const o = await j(`judiciario/orgao/${id}.json`);
+  if (!o) return `<p class="vazio">Órgão não encontrado.</p>`;
+  const mig = `<a href="#/judiciario">Judiciário</a> › ${esc(o.nome)}`;
+  if (!o.n) return cab(esc(o.nome), `${esc(o.ramo)}${o.uf ? " · " + esc(o.uf) : ""}`, mig) + `<p class="aviso">Este órgão não tem contracheques publicados em formato aberto nos últimos dois anos no DadosJusBr.${o.ouvidoria ? ` Cobre pela ${fonte(o.ouvidoria, "ouvidoria")}.` : ""}</p>`;
+  const funcs = [...new Set(o.pessoas.map((p) => p[1]))].sort();
+  setTimeout(() => tabela($("#t"), { linhas: o.pessoas, busca: (p) => `${p[0]} ${p[1]} ${p[2]}`, porPagina: 50, ordem: { i: 5, d: "desc" },
+    filtros: funcs.length < 60 ? [{ t: "Cargo", opcoes: funcs, v: (p) => p[1] }] : [],
+    colunas: [{ t: "Nome", k: (p) => p[0], f: (p) => `<b>${esc(p[0])}</b>${p[9] ? `<br><small>${esc(p[9])}</small>` : ""}` }, { t: "Cargo / lotação", k: (p) => p[1], f: (p) => `${esc(p[1])}<br><small>${esc(p[2])}</small>` },
+      { t: "Salário", n: 1, k: (p) => p[3], f: (p) => brl(p[3]) }, { t: "Indenizações e extras", n: 1, k: (p) => p[4], f: (p) => brl(p[4]) },
+      { t: "Bruto", n: 1, k: (p) => p[5], f: (p) => `<b class="${p[5] > 46366.19 ? "acima" : ""}">${brl(p[5])}</b>` }, { t: "Descontos", n: 1, k: (p) => p[6], f: (p) => brl(p[6]) }, { t: "Líquido", n: 1, k: (p) => p[7], f: (p) => brl(p[7]) }] }));
+  const serie = o.serie.filter((s) => s[1] && !s[5]), descart = o.serie.filter((s) => s[5]).map((s) => mesBR(s[0]));
+  return cab(esc(o.nome), `${esc(o.ramo)}${o.uf ? " · " + esc(o.uf) : ""} · contracheques de ${mesBR(o.mes)}`, mig) +
+    kpis([[int(o.n), "membros", 1], [brlc(o.bruto), "bruto no mês"], [brl0(o.media), "média bruta no mês"], [brl0(o.media12), "média mensal (12 meses)"], [`${int(o.acimaTeto)} <small>(${pct((100 * o.acimaTeto) / o.n)})</small>`, "acima do teto"], o.transparencia != null && [pct(o.transparencia * 100), "índice de transparência (DadosJusBr)"]]) +
+    `<div class="grade-2">${bloco("Mês a mês", "Subsídios (azul) e indenizações e extras (laranja), total do órgão.", colunas(serie.map((s) => ({ rotulo: s[0].slice(2).replace("-", "/"), titulo: `${mesBR(s[0])}: ${s[1]} membros, ${brl0(s[2])} + ${brl0(s[3])}`, partes: [s[2], s[3]] })), ["var(--azul)", "var(--laranja)"]))}
+     ${bloco("Principais extras do mês", "Rubricas de indenização, auxílio e gratificação.", barras(o.rubricas.slice(0, 12)))}</div>` +
+    (descart.length ? `<p class="nota">Meses com valores claramente errados na fonte, fora do gráfico e da média: ${descart.join(", ")}.</p>` : "") +
+    bloco("Contracheques", "Todos os membros. Em cada nome, as três maiores rubricas extras do mês.", `<div id="t"></div>`) +
+    `<p class="nota">Fonte: ${fonte(o.fonte, "pacote de dados do mês (DadosJusBr)")}${o.ouvidoria ? ` · ${fonte(o.ouvidoria, "Ouvidoria do órgão")}` : ""}</p>`;
+});
+
+rota(/^\/presidencia$/, async () => {
+  const [p, ne] = await Promise.all([j("presidencia/resumo.json"), j("presidencia/natureza-especial.json")]);
+  if (!p) return cab("Presidência", "Os dados da Presidência ainda não foram gerados.");
+  const c = p.cartao, v = p.viagens, a = p.atos;
+  const totCartao = c.meses.reduce((s, m) => s + m.total, 0), sigCartao = c.meses.reduce((s, m) => s + m.sigiloso, 0);
+  const e26 = p.eleicao2026 || [], e22 = p.eleicao2022 || [];
+  const eleicao = (lista, ano) => lista.length ? `<div class="rolagem"><table><thead><tr><th>${ano}</th><th class="n">1º turno</th><th class="n">2º turno</th><th></th></tr></thead><tbody>${lista.map((x) => `<tr><td><b>${esc(x.nome)}</b> <small>${esc(x.partido)}</small></td><td class="n">${int(x.votos[0])}</td><td class="n">${x.votos[1] ? int(x.votos[1]) : "—"}</td><td>${x.eleito ? `<span class="etq ok">Eleito</span>` : ""}</td></tr>`).join("")}</tbody></table></div>` : "";
+  const folhaPR = p.folhaPresidencia.find((o) => o.cod === "20101");
+  setTimeout(() => abas($("#pr-abas"), [
+    { t: "Ministros e cargos de natureza especial", c: int((ne || []).length), r: (el) => {
+      tabela(el, { linhas: ne || [], busca: (x) => `${x.nome} ${x.orgao}`, porPagina: 60, ordem: { i: 3, d: "desc" },
+        colunas: [{ t: "Nome", k: (x) => x.nome, f: (x) => `<b>${esc(x.nome)}</b>` }, { t: "Órgão", k: (x) => x.orgao, f: (x) => `<small>${esc(x.orgao)}</small>` }, { t: "Viagens", n: 1, k: (x) => x.n, f: (x) => int(x.n) },
+          { t: "Custo das viagens", n: 1, k: (x) => x.total, f: (x) => brl(x.total) }, { t: "Destinos mais frequentes", k: (x) => "", f: (x) => `<small>${x.destinos.map((d) => `${esc(d[0])} (${d[1]})`).join(", ")}</small>` }] });
+      el.insertAdjacentHTML("afterbegin", `<p class="nota">Ministros de Estado e demais cargos de natureza especial recebem ${brl(p.subsidio)} por mês. Viagens a serviço de ${v ? v.ano : ""} pagas pelo governo federal (diárias + passagens + outros gastos, menos devoluções).</p>`);
+    } },
+    { t: "Viagens da Presidência", c: v ? int(v.presidencia.n) : null, r: (el) => {
+      if (!v) { el.innerHTML = `<p class="vazio">Sem dados.</p>`; return; }
+      el.innerHTML = `<div class="grade-2"><div>${barras(v.presidencia.viajantes.slice(0, 15).map((x) => [`${x[0]} (${x[1]})`, x[2]]))}</div><div>${barras(v.presidencia.destinos.slice(0, 15), { fmt: int })}</div></div><div id="t-vg"></div>`;
+      tabela($("#t-vg", el), { linhas: v.presidencia.ultimas, busca: (x) => x.join(" "), porPagina: 40,
+        colunas: [{ t: "Início", k: (x) => x[0].split("/").reverse().join(""), f: (x) => x[0] }, { t: "Quem", k: (x) => x[1], f: (x) => `${esc(x[1])}<br><small>${esc(x[2])}</small>` },
+          { t: "Destino", k: (x) => x[3] }, { t: "Motivo", k: (x) => x[4], f: (x) => `<small>${esc(x[4])}</small>` }, { t: "Custo", n: 1, k: (x) => x[5], f: (x) => brl(x[5]) }] });
+    } },
+    { t: "Cartão corporativo", r: (el) => {
+      el.innerHTML = `<div class="grade-2"><div><h3>Mês a mês</h3>${colunas(c.meses.map((m) => ({ rotulo: m.mes.slice(2).replace("-", "/"), titulo: `${mesBR(m.mes)}: ${brl0(m.total)} (${brl0(m.sigiloso)} sigiloso)`, partes: [m.sigiloso, m.total - m.sigiloso] })), ["var(--vermelho)", "var(--azul)"])}
+        <p class="nota">Vermelho: gasto com detalhes sob sigilo (segurança do presidente). Azul: gasto aberto.</p></div>
+        <div><h3>Por unidade (último mês)</h3>${barras((c.meses.at(-1)?.porUnidade || []).slice(0, 10))}</div></div>
+        <div class="grade-2"><div><h3>Quem recebeu (gastos abertos)</h3>${barras(c.favorecidos.filter((x) => !/SEM INFORMA|NAO SE APLICA/.test(x[0])).slice(0, 15))}</div><div><h3>Portadores do cartão</h3>${barras(c.portadores.slice(0, 15))}</div></div>`;
+    } },
+    { t: "O que mandou ao Congresso", c: int(Object.values(a.porTipo).reduce((x, y) => x + y, 0)), r: async (el) => {
+      const lista = await j("presidencia/atos.json");
+      const nomes = { MPV: "Medida provisória", PL: "Projeto de lei", PLP: "Projeto de lei complementar", PEC: "Proposta de emenda à Constituição", PLN: "Projeto de lei do Congresso (orçamento)", MSC: "Mensagem" };
+      tabela(el, { linhas: lista, busca: (x) => `${x.t} ${x.n}/${x.a} ${x.e} ${x.s}`, porPagina: 40,
+        filtros: [{ t: "Tipo", opcoes: Object.values(nomes), v: (x) => nomes[x.t] }, { t: "Situação", opcoes: [...new Set(lista.map((x) => x.s))].sort(), v: (x) => x.s }],
+        colunas: [{ t: "Proposição", k: (x) => x.d, f: (x) => `<a href="https://www.camara.leg.br/propostas-legislativas/${x.id}" target="_blank" rel="noopener"><b>${esc(x.t)} ${esc(x.n)}/${esc(x.a)}</b></a><br><small>${data(x.d)}</small>` },
+          { t: "Ementa", k: (x) => x.e, f: (x) => `<small>${esc(x.e)}</small>` }, { t: "Situação", k: (x) => x.s, f: (x) => `<span class="etq${/Norma Jur/.test(x.s) ? " ok" : ""}">${esc(x.s || "—")}</span>` }] });
+    } },
+  ]));
+  return cab("Presidência da República", `Mandato de ${data(p.mandato[0])} a ${data(p.mandato[1])}. Salário, cartão corporativo, viagens, ministros e tudo o que o Executivo mandou ao Congresso.`) +
+    kpis([[brl(p.subsidio), "salário bruto do presidente (igual ao do vice e dos ministros)", 1], [brlc(totCartao), `cartão corporativo em ${c.meses.length} meses`], [pct((100 * sigCartao) / (totCartao || 1)), "desse gasto é sigiloso"],
+      v && [brlc(v.presidencia.total), `viagens da Presidência em ${v.ano}`], folhaPR && [brlc(folhaPR.folha), `folha mensal de ${int(folhaPR.n)} servidores do Palácio`],
+      [int(a.porTipo.MPV || 0), "medidas provisórias editadas"], [int(a.viraramLei), "propostas que viraram lei"]]) +
+    `<div class="grade-2">${bloco("Eleição", "Votos do presidente e do segundo colocado.", eleicao(e26, "2026") + eleicao(e22, "2022"))}
+      ${bloco("Medidas provisórias", "Desde 2023. Uma MP vale por até 120 dias; se o Congresso não votar, perde a validade.", barras(Object.entries(a.situacaoMPV).sort((x, y) => y[1] - x[1]), { fmt: int }))}</div>` +
+    bloco("Quem trabalha no Palácio", "Servidores da Presidência por tipo de função, com a soma dos salários do mês.", barras(p.composicao.map((x) => [`${x[0]} (${int(x[1])})`, x[2]])) +
+      `<p class="nota">Lista nominal: ${p.folhaPresidencia.map((o) => `<a href="#/orgao/${o.cod}">${esc(o.nome)}</a>`).join(" · ")}</p>`) +
+    `<section class="bloco" id="pr-abas"></section>` +
+    `<p class="nota">Fontes: ${fonte("https://portaldatransparencia.gov.br/cartoes", "Portal da Transparência – cartão de pagamento")} · ${fonte("https://portaldatransparencia.gov.br/viagens", "viagens a serviço")} · ${fonte("https://dadosabertos.camara.leg.br/", "Câmara – Dados Abertos")}. Gastos do cartão do presidente com segurança e logística são classificados como sigilosos pelo GSI.</p>`;
 });
 
 rota(/^\/estados$/, async () => {
@@ -418,7 +516,7 @@ rota(/^\/estado\/([A-Z]{2})$/, async (uf) => {
       colunas: [{ t: "Destino", k: (x) => x[0] }, { t: "Empenhado", n: 1, k: (x) => x[1], f: (x) => brlc(x[1]) }, { t: "Pago", n: 1, k: (x) => x[2], f: (x) => brlc(x[2]) }, { t: "Emendas", n: 1, k: (x) => x[3], f: (x) => int(x[3]) }] });
   });
   const govTab = (dados, ano) => (dados?.cargos?.governador ? `<h3>${ano}</h3><div class="rolagem"><table><thead><tr><th>Candidato</th><th>Partido</th><th class="n">1º turno</th><th class="n">2º turno</th></tr></thead><tbody>${cand(dados.cargos.governador.slice(0, 8))}</tbody></table></div>` : `<p class="vazio">Sem dados do TSE de ${ano}.</p>`);
-  return cab(esc(e.nome), `Governador, representantes no Congresso, Assembleia Legislativa e emendas que o estado recebeu.`, `<a href="#/estados">Estados</a> › ${esc(e.nome)}`) +
+  return cab(esc(e.nome), `Governador, representantes no Congresso, Assembleia Legislativa, tribunais e emendas que o estado recebeu.`, `<a href="#/estados">Estados</a> › ${esc(e.nome)}`) +
     kpis([[e.salarioGovernador ? brl(e.salarioGovernador) : "—", "salário do governador", 1], [int(d.length), "deputados federais"], [int(s.length), "senadores"],
       [int(e.depEstaduais), "deputados estaduais (eleitos em 2022)"], [brl(34774.64), "teto do deputado estadual"], [brlc(e.emendasRecebidas?.emp), "emendas empenhadas para o estado"]]) +
     (e.divergencia ? `<p class="aviso"><strong>Atenção:</strong> ${esc(e.divergencia)} Confira no portal da transparência do estado.</p>` : "") +
@@ -428,6 +526,9 @@ rota(/^\/estado\/([A-Z]{2})$/, async (uf) => {
     bloco("Deputados federais", "", `<div id="t-dep"></div>`) +
     bloco("Assembleia Legislativa", `Deputados estaduais eleitos, pelos dados do TSE. Subsídio de até ${brl(34774.64)} (75% do deputado federal); gastos de gabinete e projetos ficam nos portais de cada assembleia.`,
       `<div class="grade-2"><div><h3>Mandato atual (eleitos em 2022)</h3><div id="t-est22"></div></div><div><h3>Eleitos em 2026 (posse em fevereiro de 2027)</h3><div id="t-est26"></div></div></div>`) +
+    ((e.judiciario || []).length ? bloco("Judiciário e Ministério Público no estado", "Tribunal de Justiça, Justiça do Trabalho, Eleitoral, Militar e Ministério Público com sede no estado. Média mensal por membro nos últimos 12 meses.",
+      barras([...e.judiciario].filter((o) => o.n).sort((x, y) => y.media12 - x.media12).map((o) => [`${o.nome} (${int(o.n)})`, o.media12, null, `#/tribunal/${o.id}`]), { fmt: brl0 }) +
+      ((e.judiciario || []).some((o) => !o.n) ? `<p class="nota">Sem dados abertos: ${e.judiciario.filter((o) => !o.n).map((o) => esc(o.nome)).join(", ")}.</p>` : "")) : "") +
     bloco("Emendas recebidas", `Para onde foi o dinheiro das emendas destinadas a ${esc(e.nome)} desde ${emUF?.desde || 2019}. ${emUF ? "" : "Sem dados."}`, `<div id="t-em"></div>` +
       (emUF ? `<h3 style="margin-top:1.5rem">Quem mais mandou</h3>${barras(emUF.autores.slice(0, 15).map((a) => [a[0], a[1], a[2], a[4] ? `#/emendas/${a[4]}` : null]), { duplo: true })}` : ""));
 });
@@ -486,7 +587,7 @@ rota(/^\/sobre$/, async () => cab("Fontes, método e limites", "Como cada númer
   bloco("Limites", "", `<ul class="lista-simples">
     <li>A Câmara não publica a folha com nome. O salário de cada secretário parlamentar é o da tabela oficial do nível do cargo; auxílios ficam de fora.</li>
     <li>Terceirizados recebem da empresa contratada; o valor individual não é público.</li>
-    <li>O Judiciário não tem arquivo aberto padronizado com a folha nominal. Por isso aparecem só os subsídios e os links para os painéis dos tribunais.</li>
+    <li>Judiciário e Ministério Público vêm do DadosJusBr, que padroniza o que cada órgão publica. Alguns órgãos atrasam meses na publicação e 6 MPs não publicam em formato aberto.</li><li>Cartão corporativo da Presidência: a maior parte é sigilosa por decisão do GSI, então só aparece o total.</li>
     <li>Deputados estaduais e governadores: nomes e votos vêm do TSE; gastos e projetos de cada assembleia não entram (são 27 sistemas diferentes).</li>
     <li>O "bruto no mês" pode incluir 13º, férias e atrasados. Por isso há valores acima do teto naquele mês.</li>
     <li>Emendas são ligadas ao parlamentar pelo nome usado no Portal da Transparência. Homônimos raros podem não casar.</li></ul>`) +
@@ -532,7 +633,7 @@ $("#abrir-menu").addEventListener("click", (e) => {
 
 /* busca */
 const dlg = $("#busca"), bq = $("#busca-q"), bres = $("#busca-res");
-const tipos = { d: ["Deputado(a)", (x) => `#/deputado/${x[1]}`], s: ["Senador(a)", (x) => `#/senador/${x[1]}`], e: ["Autor de emendas", (x) => `#/emendas/${x[1]}`] };
+const tipos = { d: ["Deputado(a)", (x) => `#/deputado/${x[1]}`], s: ["Senador(a)", (x) => `#/senador/${x[1]}`], e: ["Autor de emendas", (x) => `#/emendas/${x[1]}`], t: ["Tribunal / Ministério Público", (x) => `#/tribunal/${x[1]}`], p: ["Presidência", () => "#/presidencia"] };
 $("#abrir-busca").addEventListener("click", () => { dlg.showModal(); bq.focus(); });
 document.addEventListener("keydown", (e) => { if (e.key === "/" && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) { e.preventDefault(); dlg.showModal(); bq.focus(); } });
 bq.addEventListener("input", async () => {
